@@ -1,9 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fetchMenu } from '@/src/api/menuApi';
+import { AppTextInput } from '@/src/components/AppTextInput';
 import { ProductThumbnail } from '@/src/components/ProductThumbnail';
 import { getAllProducts, getCategories, type CategoryRow, type ProductRow } from '@/src/db/queries/menu';
 import { useCartStore } from '@/src/store/cartStore';
@@ -16,6 +17,18 @@ export default function OrderScreen() {
   const cartCount = useCartStore((state) => state.items.reduce((sum, item) => sum + item.qty, 0));
   const [data, setData] = useState<CategoryWithProducts[]>([]);
   const [offline, setOffline] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filteredData = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (term === '') return data;
+    return data
+      .map((category) => ({
+        ...category,
+        products: category.products.filter((product) => product.name.toLowerCase().includes(term)),
+      }))
+      .filter((category) => category.products.length > 0);
+  }, [data, search]);
 
   const loadFromCache = useCallback(async () => {
     const [allCategories, allProducts] = await Promise.all([getCategories(), getAllProducts()]);
@@ -49,11 +62,21 @@ export default function OrderScreen() {
 
       {offline && <Text style={styles.offlineNotice}>Gak ada koneksi - menu terakhir yg tersimpan, order tetap bisa disimpan.</Text>}
 
+      <AppTextInput
+        style={styles.searchInput}
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Cari menu..."
+        autoCapitalize="none"
+      />
+
       <FlatList
-        data={data}
+        data={filteredData}
         keyExtractor={(item) => String(item.id)}
         ListEmptyComponent={
-          <Text style={styles.empty}>Belum ada produk. Tambah dulu di tab Menu.</Text>
+          <Text style={styles.empty}>
+            {search.trim() !== '' ? 'Menu gak ketemu.' : 'Belum ada produk. Tambah dulu di tab Menu.'}
+          </Text>
         }
         renderItem={({ item: category }) => (
           <View style={styles.categoryBlock}>
@@ -85,6 +108,16 @@ const styles = StyleSheet.create({
   cartButton: { backgroundColor: colors.primary, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radius.sm },
   cartButtonText: { color: colors.onPrimary, fontFamily: fonts.semiBold },
   empty: { color: colors.textSecondary, textAlign: 'center', marginTop: 24, fontFamily: fonts.regular },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    backgroundColor: colors.card,
+    marginBottom: 12,
+  },
   offlineNotice: {
     fontSize: 12,
     color: colors.warningText,

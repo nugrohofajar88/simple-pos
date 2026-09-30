@@ -1,9 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fetchOrders } from '@/src/api/reportApi';
+import { AppTextInput } from '@/src/components/AppTextInput';
 import { getOrders, type OrderRow } from '@/src/db/queries/orders';
 import { colors, fonts, radius } from '@/src/theme';
 
@@ -26,6 +27,15 @@ export default function HistoryScreen() {
   const router = useRouter();
   const [orders, setOrders] = useState<DisplayOrder[]>([]);
   const [offline, setOffline] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filteredOrders = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (term === '') return orders;
+    return orders.filter(
+      (o) => o.orderNumber.toLowerCase().includes(term) || (o.customerName ?? '').toLowerCase().includes(term)
+    );
+  }, [orders, search]);
 
   const load = useCallback(async () => {
     const local = await getOrders();
@@ -88,10 +98,20 @@ export default function HistoryScreen() {
 
       {offline && <Text style={styles.offlineNotice}>Gak ada koneksi - nampilin order HP ini aja.</Text>}
 
+      <AppTextInput
+        style={styles.searchInput}
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Cari no. order / pelanggan..."
+        autoCapitalize="none"
+      />
+
       <FlatList
-        data={orders}
+        data={filteredOrders}
         keyExtractor={(item) => item.key}
-        ListEmptyComponent={<Text style={styles.empty}>Belum ada order.</Text>}
+        ListEmptyComponent={
+          <Text style={styles.empty}>{search.trim() !== '' ? 'Order gak ketemu.' : 'Belum ada order.'}</Text>
+        }
         renderItem={({ item }) => (
           <Pressable
             style={styles.orderRow}
@@ -118,6 +138,16 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 16, backgroundColor: colors.background },
   title: { fontSize: 20, fontFamily: fonts.bold, color: colors.textPrimary, marginBottom: 12 },
   empty: { color: colors.textSecondary, textAlign: 'center', marginTop: 24, fontFamily: fonts.regular },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    backgroundColor: colors.card,
+    marginBottom: 12,
+  },
   offlineNotice: {
     fontSize: 12,
     color: colors.warningText,

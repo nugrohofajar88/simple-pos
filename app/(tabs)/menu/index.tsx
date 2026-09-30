@@ -1,9 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fetchMenu } from '@/src/api/menuApi';
+import { AppTextInput } from '@/src/components/AppTextInput';
 import { ProductThumbnail } from '@/src/components/ProductThumbnail';
 import { getAllProducts, getCategories, type CategoryRow, type ProductRow } from '@/src/db/queries/menu';
 import { colors, fonts, radius, cardShadow } from '@/src/theme';
@@ -14,6 +15,18 @@ export default function MenuScreen() {
   const router = useRouter();
   const [data, setData] = useState<CategoryWithProducts[]>([]);
   const [offline, setOffline] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filteredData = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (term === '') return data;
+    return data
+      .map((category) => ({
+        ...category,
+        products: category.products.filter((product) => product.name.toLowerCase().includes(term)),
+      }))
+      .filter((category) => category.products.length > 0);
+  }, [data, search]);
 
   const loadFromCache = useCallback(async () => {
     const [allCategories, allProducts] = await Promise.all([getCategories(), getAllProducts()]);
@@ -49,11 +62,23 @@ export default function MenuScreen() {
         </Text>
       )}
 
+      <AppTextInput
+        style={styles.searchInput}
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Cari produk..."
+        autoCapitalize="none"
+      />
+
       <FlatList
-        data={data}
+        data={filteredData}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
-        ListEmptyComponent={<Text style={styles.empty}>Belum ada kategori. Tambah dulu lewat tombol di atas.</Text>}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {search.trim() !== '' ? 'Produk gak ketemu.' : 'Belum ada kategori. Tambah dulu lewat tombol di atas.'}
+          </Text>
+        }
         renderItem={({ item }) => (
           <View style={styles.categoryCard}>
             <Pressable
@@ -109,6 +134,16 @@ const styles = StyleSheet.create({
   addButton: { backgroundColor: colors.primary, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radius.sm },
   addButtonText: { color: colors.onPrimary, fontFamily: fonts.semiBold },
   empty: { color: colors.textSecondary, textAlign: 'center', marginTop: 24, fontFamily: fonts.regular },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    backgroundColor: colors.card,
+    marginBottom: 12,
+  },
   offlineNotice: {
     fontSize: 12,
     color: colors.warningText,
