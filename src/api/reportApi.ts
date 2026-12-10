@@ -36,6 +36,17 @@ export async function fetchOrders(): Promise<RemoteOrder[]> {
   return data.orders;
 }
 
+/**
+ * Kirim perkiraan ongkir+total ke customer via WA (TIDAK mengubah status order) -
+ * customer balas lewat chat WA biasa, admin baru confirmOrder() beneran kalau sudah OK.
+ */
+export async function proposeDeliveryFee(orderId: number, deliveryFee: number): Promise<void> {
+  await apiFetch(`/orders/${orderId}/propose-delivery-fee`, {
+    method: 'POST',
+    body: JSON.stringify({ delivery_fee: deliveryFee }),
+  });
+}
+
 /** Konfirmasi pesanan tamu (self-order) - deliveryFee cuma dipakai kalau fulfillmentMethod 'delivery'. */
 export async function confirmOrder(orderId: number, deliveryFee: number): Promise<void> {
   await apiFetch(`/orders/${orderId}/confirm`, {

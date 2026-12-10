@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppTextInput } from '@/src/components/AppTextInput';
-import { confirmOrder, fetchOrders, rejectOrder, type RemoteOrder } from '@/src/api/reportApi';
+import { confirmOrder, fetchOrders, proposeDeliveryFee, rejectOrder, type RemoteOrder } from '@/src/api/reportApi';
 import { colors, fonts, radius } from '@/src/theme';
 
 function formatDateTime(isoLike: string): string {
@@ -25,7 +25,7 @@ export default function GuestOrderDetailScreen() {
   const [order, setOrder] = useState<RemoteOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [deliveryFee, setDeliveryFee] = useState('0');
-  const [submitting, setSubmitting] = useState<'confirm' | 'reject' | null>(null);
+  const [submitting, setSubmitting] = useState<'propose' | 'confirm' | 'reject' | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,6 +58,19 @@ export default function GuestOrderDetailScreen() {
       </View>
     );
   }
+
+  const handlePropose = async () => {
+    const fee = parseInt(deliveryFee || '0', 10) || 0;
+    setSubmitting('propose');
+    try {
+      await proposeDeliveryFee(order.id, fee);
+      Alert.alert('Terkirim', 'Perkiraan ongkir & total sudah dikirim ke customer via WA. Tunggu balasannya, lalu tekan "Konfirmasi Pesanan" kalau customer sudah OK.');
+    } catch (error) {
+      Alert.alert('Gagal kirim', (error as Error).message ?? String(error));
+    } finally {
+      setSubmitting(null);
+    }
+  };
 
   const handleConfirm = async () => {
     const fee = order.fulfillmentMethod === 'delivery' ? parseInt(deliveryFee || '0', 10) || 0 : 0;
@@ -153,6 +166,16 @@ export default function GuestOrderDetailScreen() {
               </View>
             )}
 
+            {order.fulfillmentMethod === 'delivery' && (
+              <Pressable style={styles.proposeButton} onPress={handlePropose} disabled={submitting !== null}>
+                {submitting === 'propose' ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : (
+                  <Text style={styles.proposeButtonText}>Tanya Ongkir ke Customer Dulu (WA)</Text>
+                )}
+              </Pressable>
+            )}
+
             <Pressable style={styles.confirmButton} onPress={handleConfirm} disabled={submitting !== null}>
               {submitting === 'confirm' ? (
                 <ActivityIndicator color="#fff" />
@@ -206,12 +229,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     backgroundColor: colors.card,
   },
+  proposeButton: {
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radius.sm,
+    padding: 14,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  proposeButtonText: { color: colors.primary, fontFamily: fonts.semiBold },
   confirmButton: {
     backgroundColor: colors.primary,
     borderRadius: radius.sm,
     padding: 14,
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 10,
   },
   confirmButtonText: { color: '#fff', fontFamily: fonts.semiBold },
   rejectButton: {
