@@ -11,8 +11,6 @@ import { colors, fonts, radius } from '@/src/theme';
 type DisplayOrder = {
   key: string;
   localId: number | null;
-  remoteId: number | null;
-  needsConfirmation: boolean;
   orderNumber: string;
   customerName: string | null;
   paymentMethod: string;
@@ -58,8 +56,6 @@ export default function HistoryScreen() {
         ...remote.map((o) => ({
           key: `remote-${o.id}`,
           localId: localByNumber.get(o.orderNumber)?.id ?? null,
-          remoteId: o.id,
-          needsConfirmation: o.status === 'pending_confirmation',
           orderNumber: o.orderNumber,
           customerName: o.customerName,
           paymentMethod: o.paymentMethod,
@@ -73,8 +69,6 @@ export default function HistoryScreen() {
         ...pendingLocal.map((o) => ({
           key: `local-${o.id}`,
           localId: o.id,
-          remoteId: null,
-          needsConfirmation: false,
           orderNumber: o.orderNumber,
           customerName: o.customerName,
           paymentMethod: o.paymentMethod,
@@ -92,8 +86,6 @@ export default function HistoryScreen() {
         local.map((o) => ({
           key: `local-${o.id}`,
           localId: o.id,
-          remoteId: null,
-          needsConfirmation: false,
           orderNumber: o.orderNumber,
           customerName: o.customerName,
           paymentMethod: o.paymentMethod,
@@ -134,28 +126,15 @@ export default function HistoryScreen() {
         renderItem={({ item }) => (
           <Pressable
             style={styles.orderRow}
-            disabled={!item.localId && !item.remoteId}
-            onPress={() => {
-              if (item.localId) {
-                router.push(`/history/${item.localId}`);
-              } else if (item.remoteId) {
-                router.push(`/history/guest/${item.remoteId}`);
-              }
-            }}
+            disabled={!item.localId}
+            onPress={() => item.localId && router.push(`/history/${item.localId}`)}
           >
             <View style={styles.orderInfo}>
-              <View style={styles.orderNumberRow}>
-                <Text style={styles.orderNumber}>{item.orderNumber}</Text>
-                {item.needsConfirmation && (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>Perlu konfirmasi</Text>
-                  </View>
-                )}
-              </View>
+              <Text style={styles.orderNumber}>{item.orderNumber}</Text>
               <Text style={styles.orderMeta}>
                 {item.customerName ? `${item.customerName} · ` : ''}
                 {item.paymentMethod} · {formatDateTime(item.createdAt)}
-                {!item.localId && !item.needsConfirmation ? ' · dari HP lain' : ''}
+                {!item.localId ? ' · dari HP lain' : ''}
               </Text>
             </View>
             <Text style={styles.orderTotal}>Rp{item.total.toLocaleString('id-ID')}</Text>
@@ -198,15 +177,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   orderInfo: { flex: 1 },
-  orderNumberRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   orderNumber: { fontSize: 15, fontFamily: fonts.semiBold, color: colors.textPrimary },
-  badge: {
-    backgroundColor: colors.warningBg,
-    borderRadius: radius.sm,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  badgeText: { fontSize: 10, fontFamily: fonts.semiBold, color: colors.warningText },
   orderMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2, fontFamily: fonts.regular },
   orderTotal: { fontSize: 15, fontFamily: fonts.bold, color: colors.textPrimary },
 });

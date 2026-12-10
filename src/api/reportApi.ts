@@ -16,47 +16,19 @@ export async function fetchSummary(): Promise<RevenueSummary> {
 export type RemoteOrder = {
   id: number;
   orderNumber: string;
-  status: 'pending_confirmation' | 'confirmed' | 'completed' | 'voided';
-  source: 'mobile' | 'app';
+  status: 'completed' | 'voided';
   customerName: string | null;
-  customerPhone: string | null;
   subtotal: number;
   total: number;
   paymentMethod: string;
-  fulfillmentMethod: 'pickup' | 'delivery' | null;
-  deliveryAddress: string | null;
-  deliveryFee: number;
   note: string | null;
   createdAt: string;
-  items: { productName: string; recipientName: string | null; qty: number; unitPrice: number }[];
+  items: { productName: string; recipientName: string | null }[];
 };
 
 export async function fetchOrders(): Promise<RemoteOrder[]> {
   const { data } = await apiFetch('/orders');
   return data.orders;
-}
-
-/**
- * Kirim perkiraan ongkir+total ke customer via WA (TIDAK mengubah status order) -
- * customer balas lewat chat WA biasa, admin baru confirmOrder() beneran kalau sudah OK.
- */
-export async function proposeDeliveryFee(orderId: number, deliveryFee: number): Promise<void> {
-  await apiFetch(`/orders/${orderId}/propose-delivery-fee`, {
-    method: 'POST',
-    body: JSON.stringify({ delivery_fee: deliveryFee }),
-  });
-}
-
-/** Konfirmasi pesanan tamu (self-order) - deliveryFee cuma dipakai kalau fulfillmentMethod 'delivery'. */
-export async function confirmOrder(orderId: number, deliveryFee: number): Promise<void> {
-  await apiFetch(`/orders/${orderId}/confirm`, {
-    method: 'POST',
-    body: JSON.stringify({ delivery_fee: deliveryFee }),
-  });
-}
-
-export async function rejectOrder(orderId: number): Promise<void> {
-  await apiFetch(`/orders/${orderId}/reject`, { method: 'POST' });
 }
 
 export type RemoteExpense = {
