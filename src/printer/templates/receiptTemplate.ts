@@ -16,11 +16,17 @@ export function buildReceipt(input: {
   order: OrderRow;
   items: (OrderItemRow & { modifiers: OrderItemModifierRow[] })[];
   storeName?: string;
+  storeAddress?: string;
+  storePhone?: string;
+  storeInstagram?: string;
 }): string {
-  const storeName = input.storeName ?? 'TOKO KOPI';
+  const storeName = input.storeName ?? 'Nafcaff';
   let buffer = esc.init();
 
   buffer += esc.alignCenter() + esc.boldOn() + esc.line(storeName) + esc.boldOff();
+  if (input.storeAddress) buffer += esc.line(input.storeAddress);
+  if (input.storePhone) buffer += esc.line(`WA. ${input.storePhone}`);
+  if (input.storeInstagram) buffer += esc.line(`IG. ${input.storeInstagram}`);
   buffer += esc.line(formatDateTime(input.order.createdAt));
   buffer += esc.alignLeft();
   buffer += esc.hr(PAPER_WIDTH);
@@ -32,17 +38,21 @@ export function buildReceipt(input: {
   buffer += esc.hr(PAPER_WIDTH);
 
   for (const item of input.items) {
-    buffer += esc.line(`${item.qty}x ${item.productName}`);
+    buffer += esc.line(item.productName);
+    if (item.recipientName && item.recipientName !== (input.order.customerName ?? '')) {
+      buffer += esc.line(`  untuk: ${item.recipientName}`);
+    }
     if (item.modifiers.length > 0) {
       buffer += esc.line(`  ${item.modifiers.map((m) => m.modifierOptionName).join(', ')}`);
     }
-    const itemTotal = (item.unitPrice + item.modifiers.reduce((sum, m) => sum + m.priceDelta, 0)) * item.qty;
-    buffer += esc.line(`  ${formatRupiah(itemTotal)}`);
+    const unitPrice = item.unitPrice + item.modifiers.reduce((sum, m) => sum + m.priceDelta, 0);
+    const itemTotal = unitPrice * item.qty;
+    buffer += esc.twoColumn(`${item.qty}x ${formatRupiah(unitPrice)}`, formatRupiah(itemTotal), PAPER_WIDTH);
   }
 
   buffer += esc.hr(PAPER_WIDTH);
-  buffer += esc.boldOn() + esc.line(`TOTAL: ${formatRupiah(input.order.total)}`) + esc.boldOff();
-  buffer += esc.line(`Bayar: ${input.order.paymentMethod}`);
+  buffer += esc.boldOn() + esc.twoColumn('Total :', formatRupiah(input.order.total), PAPER_WIDTH) + esc.boldOff();
+  buffer += esc.line(`Bayar : ${input.order.paymentMethod}`);
   if (input.order.note) {
     buffer += esc.line(`Catatan: ${input.order.note}`);
   }

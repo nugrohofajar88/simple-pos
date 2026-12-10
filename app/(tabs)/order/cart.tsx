@@ -25,6 +25,7 @@ export default function CartScreen() {
           <View style={styles.itemRow}>
             <View style={styles.itemInfo}>
               <Text style={styles.itemName}>{item.productName}</Text>
+              {item.recipientName ? <Text style={styles.itemNote}>Untuk: {item.recipientName}</Text> : null}
               {item.modifiers.length > 0 && (
                 <Text style={styles.itemModifiers}>
                   {item.modifiers.map((m) => m.modifierOptionName).join(', ')}

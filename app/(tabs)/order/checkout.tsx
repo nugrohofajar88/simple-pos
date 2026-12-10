@@ -1,25 +1,39 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppTextInput } from '@/src/components/AppTextInput';
-import { createOrder } from '@/src/db/queries/orders';
+import {
+  createOrder,
+  getOrderDetail,
+  type OrderItemModifierRow,
+  type OrderItemRow,
+  type OrderRow,
+} from '@/src/db/queries/orders';
+import { PrinterService } from '@/src/printer/PrinterService';
+import { usePrinterStore } from '@/src/printer/printerStore';
 import { cartSubtotal, useCartStore } from '@/src/store/cartStore';
 import { SyncService } from '@/src/sync/SyncService';
 import { colors, fonts, radius } from '@/src/theme';
 
 const PAYMENT_METHODS = ['Cash', 'QRIS', 'Debit'] as const;
 
+type ItemWithModifiers = OrderItemRow & { modifiers: OrderItemModifierRow[] };
+
 export default function CheckoutScreen() {
   const router = useRouter();
   const items = useCartStore((state) => state.items);
   const clear = useCartStore((state) => state.clear);
+  const pairedName = usePrinterStore((state) => state.pairedName);
 
   const [customerName, setCustomerName] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<(typeof PAYMENT_METHODS)[number]>('Cash');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const [printing, setPrinting] = useState<'label' | 'receipt' | null>(null);
+  const [completedOrder, setCompletedOrder] = useState<OrderRow | null>(null);
+  const [completedItems, setCompletedItems] = useState<ItemWithModifiers[]>([]);
 
   const subtotal = cartSubtotal(items);
 
@@ -31,17 +45,79 @@ export default function CheckoutScreen() {
     setSaving(true);
     try {
       const order = await createOrder({ items, paymentMethod, customerName, note });
+      const detail = await getOrderDetail(order.id);
       clear();
       SyncService.pushOrders().catch(() => {});
-      Alert.alert('Order Tersimpan', `No. Order: ${order.orderNumber}`, [
-        { text: 'OK', onPress: () => router.push('/order') },
-      ]);
+      setCompletedOrder(order);
+      setCompletedItems(detail?.items ?? []);
     } catch (error) {
       Alert.alert('Gagal menyimpan order', String(error));
     } finally {
       setSaving(false);
     }
   };
+
+  const handlePrintLabel = async () => {
+    if (!completedOrder) return;
+    setPrinting('label');
+    try {
+      await PrinterService.printLabelsForOrder(completedOrder, completedItems);
+      Alert.alert('Berhasil', 'Label sudah dikirim ke printer.');
+    } catch (error) {
+      Alert.alert('Gagal cetak label', (error as Error).message ?? String(error));
+    } finally {
+      setPrinting(null);
+    }
+  };
+
+  const handlePrintReceipt = async () => {
+    if (!completedOrder) return;
+    setPrinting('receipt');
+    try {
+      await PrinterService.printReceiptForOrder(completedOrder, completedItems);
+      Alert.alert('Berhasil', 'Nota sudah dikirim ke printer.');
+    } catch (error) {
+      Alert.alert('Gagal cetak nota', (error as Error).message ?? String(error));
+    } finally {
+      setPrinting(null);
+    }
+  };
+
+  if (completedOrder) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView style={styles.container}>
+          <Text style={styles.title}>Order Tersimpan</Text>
+          <Text style={styles.orderNumber}>{completedOrder.orderNumber}</Text>
+
+          <Text style={styles.printerStatus}>
+            {pairedName ? `Printer: ${pairedName}` : 'Belum ada printer default (atur di Pengaturan)'}
+          </Text>
+
+          <View style={styles.printRow}>
+            <Pressable style={styles.printButton} onPress={handlePrintLabel} disabled={printing !== null}>
+              {printing === 'label' ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <Text style={styles.printButtonText}>Cetak Label</Text>
+              )}
+            </Pressable>
+            <Pressable style={styles.printButton} onPress={handlePrintReceipt} disabled={printing !== null}>
+              {printing === 'receipt' ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <Text style={styles.printButtonText}>Cetak Nota</Text>
+              )}
+            </Pressable>
+          </View>
+
+          <Pressable style={styles.confirmButton} onPress={() => router.push('/order')}>
+            <Text style={styles.confirmButtonText}>Selesai</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -101,6 +177,18 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   container: { flex: 1, padding: 16 },
   title: { fontSize: 20, fontFamily: fonts.bold, color: colors.textPrimary, marginBottom: 16 },
+  orderNumber: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary, marginBottom: 16 },
+  printerStatus: { fontSize: 12, color: colors.textMuted, marginBottom: 16, fontFamily: fonts.regular },
+  printRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  printButton: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radius.sm,
+    padding: 14,
+    alignItems: 'center',
+  },
+  printButtonText: { color: colors.primary, fontFamily: fonts.semiBold },
   label: { fontSize: 14, fontFamily: fonts.semiBold, color: colors.textSecondary, marginBottom: 8 },
   methodRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   methodChip: {

@@ -14,6 +14,7 @@ export type CartItem = {
   costPrice: number;
   qty: number;
   note: string;
+  recipientName: string;
   modifiers: CartItemModifier[];
 };
 

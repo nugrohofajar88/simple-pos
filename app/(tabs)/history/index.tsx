@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fetchOrders } from '@/src/api/reportApi';
 import { AppTextInput } from '@/src/components/AppTextInput';
-import { getOrders, type OrderRow } from '@/src/db/queries/orders';
+import { getOrderItemRecipientNamesByOrderId, getOrders, type OrderRow } from '@/src/db/queries/orders';
 import { colors, fonts, radius } from '@/src/theme';
 
 type DisplayOrder = {
@@ -16,6 +16,7 @@ type DisplayOrder = {
   paymentMethod: string;
   total: number;
   createdAt: string;
+  recipientNames: string;
 };
 
 function formatDateTime(isoLike: string): string {
@@ -33,13 +34,17 @@ export default function HistoryScreen() {
     const term = search.trim().toLowerCase();
     if (term === '') return orders;
     return orders.filter(
-      (o) => o.orderNumber.toLowerCase().includes(term) || (o.customerName ?? '').toLowerCase().includes(term)
+      (o) =>
+        o.orderNumber.toLowerCase().includes(term) ||
+        (o.customerName ?? '').toLowerCase().includes(term) ||
+        o.recipientNames.toLowerCase().includes(term)
     );
   }, [orders, search]);
 
   const load = useCallback(async () => {
     const local = await getOrders();
     const localByNumber = new Map(local.map((o) => [o.orderNumber, o]));
+    const localRecipientNames = await getOrderItemRecipientNamesByOrderId();
 
     try {
       const remote = await fetchOrders();
@@ -56,6 +61,10 @@ export default function HistoryScreen() {
           paymentMethod: o.paymentMethod,
           total: o.total,
           createdAt: o.createdAt,
+          recipientNames: o.items
+            .map((i) => i.recipientName)
+            .filter((n): n is string => !!n)
+            .join(' '),
         })),
         ...pendingLocal.map((o) => ({
           key: `local-${o.id}`,
@@ -65,6 +74,7 @@ export default function HistoryScreen() {
           paymentMethod: o.paymentMethod,
           total: o.total,
           createdAt: o.createdAt,
+          recipientNames: localRecipientNames.get(o.id) ?? '',
         })),
       ];
       merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -81,6 +91,7 @@ export default function HistoryScreen() {
           paymentMethod: o.paymentMethod,
           total: o.total,
           createdAt: o.createdAt,
+          recipientNames: localRecipientNames.get(o.id) ?? '',
         }))
       );
     }

@@ -124,6 +124,9 @@ export default function OrderDetailScreen() {
                 <Text style={styles.itemName}>
                   {item.qty}x {item.productName}
                 </Text>
+                {item.recipientName && item.recipientName !== order.customerName ? (
+                  <Text style={styles.itemNote}>Untuk: {item.recipientName}</Text>
+                ) : null}
                 {item.modifiers.length > 0 && (
                   <Text style={styles.itemModifiers}>
                     {item.modifiers.map((m) => m.modifierOptionName).join(', ')}

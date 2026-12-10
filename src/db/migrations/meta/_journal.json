@@ -71,6 +71,13 @@
       "when": 1790061681292,
       "tag": "0009_reflective_gideon",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796880818411,
+      "tag": "0010_dazzling_sister_grimm",
+      "breakpoints": true
     }
   ]
 }

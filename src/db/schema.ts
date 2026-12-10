@@ -78,6 +78,10 @@ export const orderItems = sqliteTable('order_items', {
   costPrice: real('cost_price').notNull().default(0),
   qty: integer('qty').notNull(),
   note: text('note'),
+  // Dipakai saat 1 orang mesanin banyak orang (mis. Ibu A bayar buat Ibu A/B/C/D) -
+  // 1 order, tiap item ditandai penerimanya sendiri buat cetak label. Fallback ke
+  // orders.customerName kalau kosong (order satu-orang biasa, gak perlu diisi).
+  recipientName: text('recipient_name'),
   printed: integer('printed', { mode: 'boolean' }).notNull().default(false),
   createdAt: text('created_at')
     .notNull()

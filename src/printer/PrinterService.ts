@@ -47,7 +47,7 @@ async function printLabelsForOrder(order: OrderRow, items: ItemWithModifiers[]):
   for (const item of items) {
     const label = buildDrinkLabel({
       orderNumber: order.orderNumber,
-      customerName: order.customerName,
+      customerName: item.recipientName || order.customerName,
       productName: item.productName,
       modifiers: item.modifiers.map((m) => m.modifierOptionName),
       note: item.note,
@@ -68,8 +68,8 @@ async function printLabelsForOrder(order: OrderRow, items: ItemWithModifiers[]):
 
 async function printReceiptForOrder(order: OrderRow, items: ItemWithModifiers[]): Promise<void> {
   const device = await connectToSavedDevice();
-  const storeName = useStoreSettingsStore.getState().storeName;
-  const receipt = buildReceipt({ order, items, storeName });
+  const { storeName, storeAddress, storePhone, storeInstagram } = useStoreSettingsStore.getState();
+  const receipt = buildReceipt({ order, items, storeName, storeAddress, storePhone, storeInstagram });
   const ok = await BluetoothTransport.writeText(device, receipt);
   if (!ok) throw new Error('Gagal cetak nota.');
 }

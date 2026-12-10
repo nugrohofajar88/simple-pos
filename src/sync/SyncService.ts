@@ -45,6 +45,7 @@ async function pushOrders(): Promise<void> {
         costPrice: item.costPrice,
         qty: item.qty,
         note: item.note,
+        recipientName: item.recipientName,
         printed: item.printed,
         createdAt: toIso(item.createdAt),
         modifiers: modifiers.map((m) => ({

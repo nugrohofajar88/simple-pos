@@ -26,6 +26,14 @@ export function hr(width = 32): string {
   return `${'-'.repeat(width)}\n`;
 }
 
+export function twoColumn(left: string, right: string, width = 32): string {
+  const space = width - left.length - right.length;
+  if (space > 0) {
+    return `${left}${' '.repeat(space)}${right}\n`;
+  }
+  return `${left} ${right}\n`;
+}
+
 export function feed(lines = 1): string {
   return '\n'.repeat(lines);
 }

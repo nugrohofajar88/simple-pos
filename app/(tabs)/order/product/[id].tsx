@@ -24,6 +24,7 @@ export default function ProductDetailScreen() {
   const [selected, setSelected] = useState<Record<number, Set<number>>>({});
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState('');
+  const [recipientName, setRecipientName] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function ProductDetailScreen() {
         }));
     });
 
-    addItem({ productId, productName, unitPrice: basePrice, costPrice, qty, note, modifiers });
+    addItem({ productId, productName, unitPrice: basePrice, costPrice, qty, note, recipientName, modifiers });
     router.back();
   };
 
@@ -145,6 +146,14 @@ export default function ProductDetailScreen() {
           </View>
         </View>
       ))}
+
+      <Text style={styles.label}>Nama Pemesan (opsional, untuk label — isi kalau beda sama nama di struk)</Text>
+      <AppTextInput
+        style={styles.noteInput}
+        value={recipientName}
+        onChangeText={setRecipientName}
+        placeholder="mis. Ibu B"
+      />
 
       <Text style={styles.label}>Catatan (opsional)</Text>
       <AppTextInput style={styles.noteInput} value={note} onChangeText={setNote} placeholder="mis. less ice" />

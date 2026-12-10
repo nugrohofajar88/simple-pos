@@ -23,6 +23,7 @@ export type RemoteOrder = {
   paymentMethod: string;
   note: string | null;
   createdAt: string;
+  items: { productName: string; recipientName: string | null }[];
 };
 
 export async function fetchOrders(): Promise<RemoteOrder[]> {

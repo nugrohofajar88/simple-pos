@@ -65,6 +65,7 @@ export async function createOrder(input: {
           costPrice: item.costPrice,
           qty: item.qty,
           note: item.note || null,
+          recipientName: item.recipientName || null,
           printed: false,
         })
         .returning();
@@ -87,6 +88,23 @@ export async function createOrder(input: {
 
 export async function getOrders() {
   return db.select().from(orders).where(isNull(orders.deletedAt)).orderBy(desc(orders.createdAt));
+}
+
+/**
+ * Buat pencarian History per nama pemesan item (bukan cuma nama pembayar order) -
+ * map orderId -> "nama1 nama2 ..." biar bisa dicocokkan ke kata kunci pencarian.
+ */
+export async function getOrderItemRecipientNamesByOrderId(): Promise<Map<number, string>> {
+  const rows = await db
+    .select({ orderId: orderItems.orderId, recipientName: orderItems.recipientName })
+    .from(orderItems);
+
+  const map = new Map<number, string>();
+  for (const row of rows) {
+    if (!row.recipientName) continue;
+    map.set(row.orderId, `${map.get(row.orderId) ?? ''} ${row.recipientName}`.trim());
+  }
+  return map;
 }
 
 export async function getOrderDetail(orderId: number) {

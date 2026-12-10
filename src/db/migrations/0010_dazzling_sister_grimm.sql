@@ -1,0 +1,1 @@
+ALTER TABLE `order_items` ADD `recipient_name` text;

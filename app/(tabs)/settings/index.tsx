@@ -12,8 +12,17 @@ import { colors, fonts, radius } from '@/src/theme';
 
 export default function SettingsScreen() {
   const storeName = useStoreSettingsStore((state) => state.storeName);
+  const storeAddress = useStoreSettingsStore((state) => state.storeAddress);
+  const storePhone = useStoreSettingsStore((state) => state.storePhone);
+  const storeInstagram = useStoreSettingsStore((state) => state.storeInstagram);
   const setStoreName = useStoreSettingsStore((state) => state.setStoreName);
+  const setStoreAddress = useStoreSettingsStore((state) => state.setStoreAddress);
+  const setStorePhone = useStoreSettingsStore((state) => state.setStorePhone);
+  const setStoreInstagram = useStoreSettingsStore((state) => state.setStoreInstagram);
   const [draftStoreName, setDraftStoreName] = useState(storeName);
+  const [draftStoreAddress, setDraftStoreAddress] = useState(storeAddress);
+  const [draftStorePhone, setDraftStorePhone] = useState(storePhone);
+  const [draftStoreInstagram, setDraftStoreInstagram] = useState(storeInstagram);
   const [resetting, setResetting] = useState(false);
 
   const handleSaveStoreName = () => {
@@ -22,7 +31,10 @@ export default function SettingsScreen() {
       return;
     }
     setStoreName(draftStoreName.trim());
-    Alert.alert('Tersimpan', 'Nama toko sudah diperbarui.');
+    setStoreAddress(draftStoreAddress.trim());
+    setStorePhone(draftStorePhone.trim());
+    setStoreInstagram(draftStoreInstagram.trim());
+    Alert.alert('Tersimpan', 'Info toko sudah diperbarui.');
   };
 
   const performReset = async () => {
@@ -30,9 +42,15 @@ export default function SettingsScreen() {
     try {
       await resetAllData();
       useCapitalStore.getState().setInitialCapital(0);
-      useStoreSettingsStore.getState().setStoreName('TOKO KOPI');
+      useStoreSettingsStore.getState().setStoreName('Nafcaff');
+      useStoreSettingsStore.getState().setStoreAddress('Jl. Sidomulyo No.83, Singosari');
+      useStoreSettingsStore.getState().setStorePhone('081335030157');
+      useStoreSettingsStore.getState().setStoreInstagram('@nafcaff');
       useCartStore.getState().clear();
-      setDraftStoreName('TOKO KOPI');
+      setDraftStoreName('Nafcaff');
+      setDraftStoreAddress('Jl. Sidomulyo No.83, Singosari');
+      setDraftStorePhone('081335030157');
+      setDraftStoreInstagram('@nafcaff');
       Alert.alert('Berhasil', 'Semua data sudah direset.');
     } catch (error) {
       Alert.alert('Gagal reset', String(error));
@@ -68,6 +86,12 @@ export default function SettingsScreen() {
       <View style={styles.section}>
         <Text style={styles.label}>Nama Toko (tampil di nota)</Text>
         <AppTextInput style={styles.input} value={draftStoreName} onChangeText={setDraftStoreName} />
+        <Text style={styles.label}>Alamat</Text>
+        <AppTextInput style={styles.input} value={draftStoreAddress} onChangeText={setDraftStoreAddress} />
+        <Text style={styles.label}>No. WA</Text>
+        <AppTextInput style={styles.input} value={draftStorePhone} onChangeText={setDraftStorePhone} />
+        <Text style={styles.label}>Instagram</Text>
+        <AppTextInput style={styles.input} value={draftStoreInstagram} onChangeText={setDraftStoreInstagram} />
         <Pressable style={styles.saveButton} onPress={handleSaveStoreName}>
           <Text style={styles.saveButtonText}>Simpan</Text>
         </Pressable>
